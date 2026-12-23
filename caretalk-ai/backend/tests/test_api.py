@@ -6,7 +6,7 @@ client = TestClient(app)
 
 
 def test_health_endpoint_reports_current_mode():
-    # demoMode reflects whatever GEMINI_API_KEY is actually configured in
+    # demoMode reflects whatever GROQ_API_KEY is actually configured in
     # this environment (none in CI, but a developer's own backend/.env may
     # have a real key for live testing) — the important invariant is that
     # it's a real boolean matching the live client, not a hardcoded value.

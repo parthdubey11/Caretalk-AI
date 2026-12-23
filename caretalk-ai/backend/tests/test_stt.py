@@ -3,17 +3,17 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.core.config import Settings
 import app.api.stt as stt_module
-from app.services.gemini_client import GeminiClient, GeminiError
+from app.services.groq_client import GroqClient, GroqError
 
 client = TestClient(app)
 
 
 def _live_settings() -> Settings:
-    return Settings(gemini_api_key="fake-gemini-key")
+    return Settings(groq_api_key="fake-groq-key")
 
 
 def _demo_settings() -> Settings:
-    return Settings(gemini_api_key="")
+    return Settings(groq_api_key="")
 
 
 def test_stt_disabled_in_demo_mode_returns_503(monkeypatch):
@@ -34,7 +34,7 @@ def test_stt_returns_transcript_on_success(monkeypatch):
     async def fake_transcribe(self, audio_bytes: bytes, mime_type: str, retries: int = 1) -> str:
         return "I'll come back later, Margaret."
 
-    monkeypatch.setattr(GeminiClient, "transcribe_audio", fake_transcribe)
+    monkeypatch.setattr(GroqClient, "transcribe_audio", fake_transcribe)
 
     resp = client.post("/api/stt", files={"file": ("clip.webm", b"fake-audio-bytes", "audio/webm")})
     assert resp.status_code == 200
@@ -45,9 +45,9 @@ def test_stt_provider_failure_returns_502(monkeypatch):
     monkeypatch.setattr(stt_module, "get_settings", _live_settings)
 
     async def failing_transcribe(self, audio_bytes: bytes, mime_type: str, retries: int = 1) -> str:
-        raise GeminiError("simulated provider failure")
+        raise GroqError("simulated provider failure")
 
-    monkeypatch.setattr(GeminiClient, "transcribe_audio", failing_transcribe)
+    monkeypatch.setattr(GroqClient, "transcribe_audio", failing_transcribe)
 
     resp = client.post("/api/stt", files={"file": ("clip.webm", b"fake-audio-bytes", "audio/webm")})
     assert resp.status_code == 502

@@ -12,22 +12,22 @@ from app.models.schemas import (
     MessageRequest,
 )
 from app.services import session_service
-from app.services.gemini_client import GeminiClient
+from app.services.groq_client import GroqClient
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
 MAX_MESSAGE_LENGTH = 2000
 
 
-def get_gemini_client() -> GeminiClient | None:
+def get_groq_client() -> GroqClient | None:
     settings = get_settings()
     if settings.demo_mode:
         return None
-    return GeminiClient(settings.gemini_api_key, settings.gemini_model, settings.request_timeout_seconds)
+    return GroqClient(settings.groq_api_key, settings.groq_model, settings.groq_stt_model, settings.request_timeout_seconds)
 
 
 @router.post("", dependencies=[Depends(rate_limit)])
-async def create_session(body: CreateSessionRequest, client: GeminiClient | None = Depends(get_gemini_client)):
+async def create_session(body: CreateSessionRequest, client: GroqClient | None = Depends(get_groq_client)):
     settings = get_settings()
     if body.retry_of is not None and get_session(body.retry_of) is None:
         raise HTTPException(status_code=404, detail="The session you're retrying was not found.")
@@ -44,7 +44,7 @@ async def get_session_state(session_id: str):
 
 
 @router.post("/{session_id}/message", dependencies=[Depends(rate_limit)])
-async def send_message(session_id: str, body: MessageRequest, client: GeminiClient | None = Depends(get_gemini_client)):
+async def send_message(session_id: str, body: MessageRequest, client: GroqClient | None = Depends(get_groq_client)):
     text = body.text.strip()
     if not text:
         raise HTTPException(status_code=422, detail="Message text cannot be empty.")
@@ -78,7 +78,7 @@ async def resume(session_id: str):
 
 
 @router.post("/{session_id}/end", response_model=FeedbackReport)
-async def end_session(session_id: str, client: GeminiClient | None = Depends(get_gemini_client)):
+async def end_session(session_id: str, client: GroqClient | None = Depends(get_groq_client)):
     record = get_session(session_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Session not found.")

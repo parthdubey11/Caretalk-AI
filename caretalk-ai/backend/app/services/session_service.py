@@ -14,7 +14,7 @@ from app.memory.memory_store import SessionRecord, TurnRecord, create_session, g
 from app.prompts import demo_dialogue
 from app.prompts.margaret_character import build_system_prompt
 from app.safety import safety_rules
-from app.services.gemini_client import GeminiClient, GeminiError
+from app.services.groq_client import GroqClient, GroqError
 
 # "my name is X" is an unambiguous self-introduction, so it's accepted even
 # typed lowercase. "I'm X" / "I am X" / "it's X" are far noisier — most
@@ -73,20 +73,20 @@ def _require_session(session_id: str) -> SessionRecord:
     return record
 
 
-async def start_session(difficulty: str, demo_mode: bool, retry_of: Optional[str], gemini_client: Optional[GeminiClient]) -> SessionRecord:
+async def start_session(difficulty: str, demo_mode: bool, retry_of: Optional[str], groq_client: Optional[GroqClient]) -> SessionRecord:
     record = create_session(difficulty, demo_mode, retry_of)  # type: ignore[arg-type]
-    opening_line = await _generate_opening_line(record, gemini_client)
+    opening_line = await _generate_opening_line(record, groq_client)
     record.add_turn("margaret", opening_line)
     record.phase = "negotiating"
     return record
 
 
-async def _generate_opening_line(record: SessionRecord, gemini_client: Optional[GeminiClient]) -> str:
-    if not record.demo_mode and gemini_client is not None:
+async def _generate_opening_line(record: SessionRecord, groq_client: Optional[GroqClient]) -> str:
+    if not record.demo_mode and groq_client is not None:
         try:
             system_prompt = build_system_prompt(record)
-            return await gemini_client.generate_reply(system_prompt, [("user", "(The student has just walked in. Greet them in character, reluctant about the shower.)")])
-        except GeminiError:
+            return await groq_client.generate_reply(system_prompt, [("user", "(The student has just walked in. Greet them in character, reluctant about the shower.)")])
+        except GroqError:
             # Deliberately don't set provider_degraded_notice_shown here: the
             # opening line is just a greeting, so staying quiet about this
             # one fallback and surfacing the notice on the first real
@@ -134,7 +134,7 @@ def _tag_student_turn(turn: TurnRecord, classification: str, boundary_violated_n
         turn.tag = "neutral"
 
 
-async def handle_message(session_id: str, text: str, gemini_client: Optional[GeminiClient]) -> SessionRecord:
+async def handle_message(session_id: str, text: str, groq_client: Optional[GroqClient]) -> SessionRecord:
     record = _require_session(session_id)
     if record.ended:
         raise SessionPausedError("Session has already ended.")
@@ -153,8 +153,8 @@ async def handle_message(session_id: str, text: str, gemini_client: Optional[Gem
         return record
 
     classification = emotion_engine.classify_utterance(text)
-    if classification == "neutral" and emotion_engine.is_ambiguous(text) and not record.demo_mode and gemini_client is not None:
-        classification = await _classify_with_ai(text, gemini_client) or "neutral"
+    if classification == "neutral" and emotion_engine.is_ambiguous(text) and not record.demo_mode and groq_client is not None:
+        classification = await _classify_with_ai(text, groq_client) or "neutral"
 
     name = extract_name(text)
     if name:
@@ -195,28 +195,28 @@ async def handle_message(session_id: str, text: str, gemini_client: Optional[Gem
     record.emotion = emotion_engine.update_emotion(record.emotion, classification, extra_penalty)
     _advance_phase(record)
 
-    reply_text = await _generate_reply(record, gemini_client)
+    reply_text = await _generate_reply(record, groq_client)
     record.add_turn("margaret", reply_text)
     return record
 
 
-async def _classify_with_ai(text: str, gemini_client: GeminiClient) -> Optional[str]:
+async def _classify_with_ai(text: str, groq_client: GroqClient) -> Optional[str]:
     system = (
         "Classify the following message from a care student to an elderly resident into exactly "
         "one label: empathetic, neutral, impatient, forceful, coercive, distressing. Reply with "
         "only the single label word."
     )
     try:
-        label = await gemini_client.generate_reply(system, [("user", text)])
+        label = await groq_client.generate_reply(system, [("user", text)])
         label = label.strip().lower()
         valid = {"empathetic", "neutral", "impatient", "forceful", "coercive", "distressing"}
         return label if label in valid else None
-    except GeminiError:
+    except GroqError:
         return None
 
 
-async def _generate_reply(record: SessionRecord, gemini_client: Optional[GeminiClient]) -> str:
-    if not record.demo_mode and gemini_client is not None:
+async def _generate_reply(record: SessionRecord, groq_client: Optional[GroqClient]) -> str:
+    if not record.demo_mode and groq_client is not None:
         try:
             system_prompt = build_system_prompt(record)
             history_pairs = [
@@ -224,8 +224,8 @@ async def _generate_reply(record: SessionRecord, gemini_client: Optional[GeminiC
                 for t in record.history
                 if t.speaker in ("margaret", "student")
             ]
-            return await gemini_client.generate_reply(system_prompt, history_pairs)
-        except GeminiError:
+            return await groq_client.generate_reply(system_prompt, history_pairs)
+        except GroqError:
             if not record.provider_degraded_notice_shown:
                 record.provider_degraded_notice_shown = True
                 record.add_turn("system", PROVIDER_DEGRADED_NOTICE)

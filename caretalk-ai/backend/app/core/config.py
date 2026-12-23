@@ -6,11 +6,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    gemini_api_key: str = ""
-    # gemini-2.0-flash was retired by Google and now returns 404 — pinned to
-    # a current stable model instead of an auto-updating "-latest" alias, so
-    # behavior doesn't shift without warning; see docs/limitations.md.
-    gemini_model: str = "gemini-3.8-flash"
+    # LLM provider: Groq (OpenAI-compatible API). Switched from Gemini
+    # because Gemini's free tier caps out at 20 requests/day, which this
+    # app's own live testing exhausted in minutes — Groq's free tier is
+    # far more generous and fast enough for real-time dialogue. See
+    # docs/limitations.md.
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
+    groq_stt_model: str = "whisper-large-v3-turbo"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     rate_limit_per_minute: int = 30
     request_timeout_seconds: float = 20.0
@@ -27,8 +30,8 @@ class Settings(BaseSettings):
 
     @property
     def demo_mode(self) -> bool:
-        """True whenever no real Gemini API key is configured."""
-        return not self.gemini_api_key.strip()
+        """True whenever no real Groq API key is configured."""
+        return not self.groq_api_key.strip()
 
     @property
     def tts_enabled(self) -> bool:

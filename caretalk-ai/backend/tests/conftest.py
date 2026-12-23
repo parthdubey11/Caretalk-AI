@@ -9,32 +9,32 @@ import os
 # before test modules are imported, and process env vars take precedence
 # over the .env file in pydantic-settings' default source order. Without
 # this, the suite silently starts making real, slow, rate-limited network
-# calls to Gemini whenever a real key is configured, instead of staying
+# calls to Groq whenever a real key is configured, instead of staying
 # fast and deterministic — tests that want the "enabled" case monkeypatch
 # get_settings directly (see test_tts.py, test_stt.py) rather than relying
 # on real credentials.
-os.environ["GEMINI_API_KEY"] = ""
+os.environ["GROQ_API_KEY"] = ""
 os.environ["ELEVENLABS_API_KEY"] = ""
 os.environ["ELEVENLABS_VOICE_ID"] = ""
 
 import pytest
 
-from app.services.gemini_client import GeminiError
+from app.services.groq_client import GroqError
 
 
-class _FakeFailingGeminiClient:
-    """Duck-types GeminiClient but always raises, to exercise the AI
+class _FakeFailingGroqClient:
+    """Duck-types GroqClient but always raises, to exercise the AI
     provider failure fallback path deterministically and without network."""
 
     async def generate_reply(self, system_prompt: str, history, retries: int = 1) -> str:
-        raise GeminiError("simulated provider failure")
+        raise GroqError("simulated provider failure")
 
     async def generate_json(self, system_prompt: str, user_prompt: str, retries: int = 1) -> dict:
-        raise GeminiError("simulated provider failure")
+        raise GroqError("simulated provider failure")
 
 
-class _FakeWorkingGeminiClient:
-    """Duck-types GeminiClient and returns canned, deterministic output."""
+class _FakeWorkingGroqClient:
+    """Duck-types GroqClient and returns canned, deterministic output."""
 
     def __init__(self, reply: str = "I'm not sure about that, dear.", json_payload: dict | None = None):
         self._reply = reply
@@ -48,13 +48,13 @@ class _FakeWorkingGeminiClient:
 
 
 @pytest.fixture
-def fake_failing_gemini_client() -> _FakeFailingGeminiClient:
-    return _FakeFailingGeminiClient()
+def fake_failing_groq_client() -> _FakeFailingGroqClient:
+    return _FakeFailingGroqClient()
 
 
 @pytest.fixture
-def fake_working_gemini_client():
+def fake_working_groq_client():
     def _make(reply: str = "I'm not sure about that, dear.", json_payload: dict | None = None):
-        return _FakeWorkingGeminiClient(reply, json_payload)
+        return _FakeWorkingGroqClient(reply, json_payload)
 
     return _make

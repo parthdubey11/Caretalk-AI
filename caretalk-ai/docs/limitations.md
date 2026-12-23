@@ -15,8 +15,8 @@
   non-English idiom, and can occasionally misfire. Distress detection in
   particular carries a real false-negative risk that a production deployment
   would need clinical/training-staff review for, not just more keywords.
-- **The AI-assisted "nuanced case" classifier and the live Gemini dialogue
-  path are best-effort.** If Gemini is slow, rate-limited, or returns
+- **The AI-assisted "nuanced case" classifier and the live Groq dialogue
+  path are best-effort.** If Groq is slow, rate-limited, or returns
   something unexpected, the system falls back to rule-based behavior for
   that call (see `design-decisions.md`) rather than failing the session —
   but that also means live-mode responses are not guaranteed to all come
@@ -35,20 +35,21 @@
   browser voice for that turn rather than failing the session.
 - **Single scenario, English only.** Margaret Wilson and the shower scenario
   only; no other characters or situations.
-- **`GEMINI_MODEL` is pinned to a specific stable model id, not an
-  auto-updating alias.** Google retires model ids over time (this project
-  originally defaulted to `gemini-2.0-flash`, which Google has since
-  retired entirely — a live call to it now returns 404, which this app
-  silently treats like any other provider failure and falls back to
-  rule-based dialogue for that turn, only visible via the one-time
-  "provider degraded" notice). Using `gemini-flash-latest` would avoid ever
-  going stale, at the cost of behavior changing without warning on Google's
-  schedule (if you choose it, see
-  [ai.google.dev's model docs](https://ai.google.dev/gemini-api/docs/models)
-  for current notice periods) — pinning a dated stable id was chosen as the
-  more predictable default for a training tool, but it does mean the model
-  id in `.env.example`/`config.py` needs occasional manual updating as
-  Google retires older models.
+- **`GROQ_MODEL`/`GROQ_STT_MODEL` are pinned to specific model ids, not
+  auto-updating aliases.** Providers retire or rename model ids over time
+  — this project originally used Gemini, pinned to `gemini-2.0-flash`,
+  which Google retired entirely partway through development (a live call
+  to it returned 404, which the app silently treated like any other
+  provider failure and fell back to rule-based dialogue for that turn,
+  only visible via the one-time "provider degraded" notice). The project
+  moved to Groq for a second, more pressing reason beyond that
+  model-pinning risk: Gemini's free tier caps out at 20 requests/day,
+  which this project's own live testing exhausted in minutes, making the
+  live-AI features effectively unusable for free-tier development. Groq's
+  free tier is far more generous. Whichever provider is used, pinning a
+  dated model id is more predictable than an auto-updating alias, but it
+  does mean the id in `.env.example`/`config.py` needs occasional manual
+  updating as the provider retires older models.
 - **The emotion meters are shown to the student in this build**, for
   transparency during grading/demoing. A real training deployment would
   more likely hide them from the student (trainer-only, or revealed only

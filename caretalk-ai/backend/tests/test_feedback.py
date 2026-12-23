@@ -31,17 +31,17 @@ async def test_generate_feedback_uses_rule_based_in_demo_mode():
     assert report.demo_mode is True
 
 
-async def test_generate_feedback_falls_back_when_ai_json_is_invalid(fake_working_gemini_client):
+async def test_generate_feedback_falls_back_when_ai_json_is_invalid(fake_working_groq_client):
     record = create_session("advanced", demo_mode=False)
     record.add_turn("student", "You need to shower now.", classification="forceful")
     # The fake client returns a payload missing required fields -> validation must fail gracefully.
-    client = fake_working_gemini_client(json_payload={"not": "a valid feedback report"})
+    client = fake_working_groq_client(json_payload={"not": "a valid feedback report"})
     report = await generate_feedback(record, client)
     assert isinstance(report, FeedbackReport)
     assert report.demo_mode is True  # fell back to the rule-based engine
 
 
-async def test_generate_feedback_uses_ai_result_when_valid(fake_working_gemini_client):
+async def test_generate_feedback_uses_ai_result_when_valid(fake_working_groq_client):
     record = create_session("beginner", demo_mode=False)
     valid_payload = {
         "communication": {"rating": "good", "summary": "Patient throughout.", "examples": [], "suggestedWording": []},
@@ -53,7 +53,7 @@ async def test_generate_feedback_uses_ai_result_when_valid(fake_working_gemini_c
         "insufficientEvidence": False,
         "demoMode": False,
     }
-    client = fake_working_gemini_client(json_payload=valid_payload)
+    client = fake_working_groq_client(json_payload=valid_payload)
     report = await generate_feedback(record, client)
     assert report.demo_mode is False
     assert report.takeaway == "Great session."

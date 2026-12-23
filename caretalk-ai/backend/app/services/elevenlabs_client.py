@@ -1,6 +1,6 @@
 """Thin wrapper around the ElevenLabs text-to-speech REST API.
 
-Isolated behind this class for the same reason as GeminiClient: the API key
+Isolated behind this class for the same reason as GroqClient: the API key
 only ever lives server-side, callers never import `httpx`/ElevenLabs
 specifics directly, and the HTTP call is easy to substitute with a fake in
 tests. Audio synthesis is entirely optional — see Settings.tts_enabled —

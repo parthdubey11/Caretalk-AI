@@ -1,19 +1,22 @@
 # Design choices
 
-**Rule-based engines first, Gemini as an enhancement, not a dependency.**
+**Rule-based engines first, Groq as an enhancement, not a dependency.**
 Every engine that decides something safety- or scoring-relevant (distress
 detection, emotion classification, consent/dignity tracking, feedback
 ratings) has a deterministic implementation that needs no API key and is
-unit-tested without network access. Gemini is used to make Margaret's
-*dialogue* more natural and to optionally write richer feedback prose — but
-if it's unavailable or fails mid-session, the simulator keeps working
-end-to-end in demo mode. This was the single biggest design decision: a
-take-home grader without a Gemini key should still be able to run the whole
-thing.
+unit-tested without network access. Groq (an OpenAI-compatible LLM API) is
+used to make Margaret's *dialogue* more natural and to optionally write
+richer feedback prose — but if it's unavailable or fails mid-session, the
+simulator keeps working end-to-end in demo mode. This was the single
+biggest design decision: a take-home grader without a Groq key should
+still be able to run the whole thing. (The project originally used Gemini;
+it was swapped out after Gemini's free tier — a hard cap of 20 requests/day
+— turned out to be exhausted by this project's own live testing in
+minutes. See `limitations.md`.)
 
 **Safety escalation is never AI-dependent.** `app/safety/safety_rules.py`
 is deterministic and is checked before the character engine runs, every
-time, regardless of whether Gemini is configured. The project brief asked
+time, regardless of whether Groq is configured. The project brief asked
 not to "rely solely on AI emotion detection" for safety — this goes further
 and doesn't rely on it *at all* for the actual interrupt decision, since a
 missed detection here is the costliest kind of miss. An AI-assisted
@@ -45,9 +48,9 @@ a suggested alternative phrasing when relevant. This is what makes Trainer
 Mode's timeline and "suggested alternative responses" possible without a
 second AI pass over the transcript after the fact.
 
-**Feedback: deterministic by default, Gemini-validated-JSON as an
+**Feedback: deterministic by default, Groq-validated-JSON as an
 enhancement.** `rule_based_feedback()` always runs and is the thing actually
-tested, since it needs no network. In live mode, Gemini is asked to return
+tested, since it needs no network. In live mode, Groq is asked to return
 JSON matching the `FeedbackReport` schema exactly (quotes must be copied
 verbatim from the transcript); if that call fails or the JSON doesn't
 validate against the Pydantic model, the rule-based report is used instead

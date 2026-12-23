@@ -36,23 +36,24 @@ prompt. Firefox/Safari and any browser without Web Speech API support fall
 back to the "Type instead" text box automatically.
 
 That's it — no API key is required to try the full application. Without a
-`GEMINI_API_KEY`, the backend runs in **demo mode**: Margaret's replies and
+`GROQ_API_KEY`, the backend runs in **demo mode**: Margaret's replies and
 the feedback report come from a built-in rule-based engine instead of a
 live AI call, and this is clearly labelled in the UI (a "Demo mode" note on
 the conversation screen and feedback report) — never silently presented as
 a real AI response.
 
-## Enabling live Gemini responses
+## Enabling live Groq responses
 
 ```bash
 cd backend
 cp ../.env.example .env     # on Windows: copy ..\.env.example .env
-# edit .env and set GEMINI_API_KEY=your-key-here
+# edit .env and set GROQ_API_KEY=your-key-here
 ```
 
+Get a free key at [console.groq.com](https://console.groq.com) (API Keys).
 Restart the backend. `GET /api/health` reports `"demoMode": false` once a
 key is configured. See `.env.example` for all environment variables
-(model name, CORS origins, rate limit, request timeout).
+(model names, CORS origins, rate limit, request timeout).
 
 ## Enabling a top-quality elderly voice (ElevenLabs)
 
@@ -119,10 +120,10 @@ npm run build   # type-checks with tsc, then builds with Vite
 - Consent & dignity tracking, independent of the emotion engine.
 - Safety escalation: deterministic student-distress detection (separate from
   ordinary frustration) plus a manual "I need help" button, both of which
-  pause the roleplay and point to a trainer — this never depends on Gemini.
+  pause the roleplay and point to a trainer — this never depends on Groq.
 - Structured, evidence-based post-session feedback (communication / consent
   / dignity, each with a rating, real quoted examples, and suggested
-  wording) — demo mode by default, Gemini-enhanced and Pydantic-validated
+  wording) — demo mode by default, Groq-enhanced and Pydantic-validated
   when a key is configured, with an automatic fallback if that call fails
   or returns something invalid.
 - Trainer Mode: conversation timeline with flagged moments and suggested
@@ -134,8 +135,9 @@ npm run build   # type-checks with tsc, then builds with Vite
 
 ## What requires an API key
 
-- **Gemini** (optional): the *quality upgrade* of Margaret's dialogue and
+- **Groq** (optional): the *quality upgrade* of Margaret's dialogue and
   the feedback-report prose being AI-generated rather than rule-based.
+  Free to sign up for at [console.groq.com](https://console.groq.com).
 - **ElevenLabs** (optional, separate key): the *quality upgrade* of
   Margaret's voice sounding convincingly elderly rather than a generic
   browser voice.
@@ -154,18 +156,19 @@ limitations.
 ## Cost-per-session estimation
 
 - **Demo mode, no ElevenLabs:** $0.00 — no external API calls at all.
-- **Live Gemini mode:** a typical 8–12 turn session sends roughly 2,500–5,000
+- **Live Groq mode:** a typical 8–12 turn session sends roughly 2,500–5,000
   input tokens total (the character prompt is rebuilt each turn with the
   growing memory/emotion context, plus conversation history) and generates
   roughly 300–600 output tokens of dialogue, plus one feedback-generation
   call at the end (~1,000–2,000 input tokens of transcript, ~400–800 output
-  tokens of structured JSON). At current Gemini Flash-tier pricing this
-  comes to a small fraction of a cent per session — see
-  [ai.google.dev/pricing](https://ai.google.dev/pricing) for the live rate
-  for whichever `GEMINI_MODEL` is configured, since pricing changes over
-  time and varies by model tier. Methodology: `(prompt tokens × input
-  price) + (completion tokens × output price)`, summed across every
-  message turn plus the one feedback call.
+  tokens of structured JSON), plus one Whisper transcription call per
+  voice turn if cloud STT is used. Groq's free tier comfortably covers
+  this for development/demo use; see
+  [groq.com/pricing](https://groq.com/pricing) for paid-tier rates
+  for whichever `GROQ_MODEL`/`GROQ_STT_MODEL` are configured, since
+  pricing changes over time and varies by model tier. Methodology:
+  `(prompt tokens × input price) + (completion tokens × output price)`,
+  summed across every message turn plus the one feedback call.
 - **ElevenLabs voice (if enabled):** billed per character of text sent to
   `/api/tts`, one call per Margaret line (not per sentence). A session with
   8–12 Margaret replies averaging ~120 characters each is roughly 1,000–1,500

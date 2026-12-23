@@ -7,7 +7,7 @@ CareTalk AI is a two-process, single-session-store prototype:
 ```
 caretalk-ai/
   frontend/   React + Vite + TypeScript + Tailwind + Framer Motion + Lucide
-  backend/    FastAPI + Pydantic, in-memory session store, Gemini integration
+  backend/    FastAPI + Pydantic, in-memory session store, Groq integration
 ```
 
 There is no database. Every session lives in a single process-wide Python
@@ -37,7 +37,7 @@ loses all sessions.
      distressing) and update four tracked variables (trust, anxiety,
      resistance, engagement). When the deterministic rules find literally no
      signal, the caller may escalate to an AI classification call if a
-     Gemini key is configured.
+     Groq key is configured.
    - **Consent & dignity tracking** (`app/consent/consent_engine.py`) — was
      Margaret's last line a refusal? Did the student repeat the request
      without addressing it (a boundary violation), offer a real choice, or
@@ -46,7 +46,7 @@ loses all sessions.
      concerns Margaret has revealed so far, choices offered, emotional
      moments; raw history is folded into a rolling summary once it gets
      long.
-   - **Character reply generation** — either the Gemini API, guided by the
+   - **Character reply generation** — either the Groq API, guided by the
      dedicated prompt in `app/prompts/margaret_character.py` (built fresh
      each turn from the current trust/anxiety/resistance/engagement, phase,
      and memory), or the built-in rule-based line bank in
@@ -72,10 +72,10 @@ loses all sessions.
   Dignity feedback categories, independent of tone.
 - **`memory/` doubles as the session store** because this is a
   single-process prototype with no database — see `limitations.md`.
-- **The Gemini client is a thin, isolated wrapper**
-  (`app/services/gemini_client.py`) so nothing else imports the SDK
-  directly, and tests substitute a duck-typed fake instead of needing
-  network access or a real key.
+- **The Groq client is a thin, isolated wrapper**
+  (`app/services/groq_client.py`) so nothing else builds Groq HTTP
+  requests directly, and tests substitute a duck-typed fake instead of
+  needing network access or a real key.
 
 ## Frontend structure
 

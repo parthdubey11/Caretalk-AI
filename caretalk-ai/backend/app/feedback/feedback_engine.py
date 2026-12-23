@@ -2,7 +2,7 @@
 
 Always computes the deterministic, evidence-based report first
 (`rule_based_feedback`). In live mode this is used as the safe fallback if
-the Gemini JSON call fails or returns something that doesn't validate
+the Groq JSON call fails or returns something that doesn't validate
 against FeedbackReport — the session must never crash, and feedback must
 never silently fabricate evidence. See app/services/session_service.py for
 how this is wired to "AI provider failure" handling.
@@ -16,7 +16,7 @@ from pydantic import ValidationError
 
 from app.memory.memory_store import SessionRecord, TurnRecord
 from app.models.schemas import FeedbackCategory, FeedbackExample, FeedbackRating, FeedbackReport
-from app.services.gemini_client import GeminiClient, GeminiError
+from app.services.groq_client import GroqClient, GroqError
 
 logger = logging.getLogger("caretalk.feedback")
 
@@ -191,17 +191,17 @@ infantilising language, respecting independence, appropriate reassurance.
 """
 
 
-async def generate_feedback(record: SessionRecord, gemini_client: GeminiClient | None) -> FeedbackReport:
+async def generate_feedback(record: SessionRecord, groq_client: GroqClient | None) -> FeedbackReport:
     fallback = rule_based_feedback(record)
-    if record.demo_mode or gemini_client is None:
+    if record.demo_mode or groq_client is None:
         return fallback
 
     transcript = "\n".join(f"{t.speaker}: {t.text}" for t in record.history if t.speaker in ("student", "margaret"))
     try:
-        raw = await gemini_client.generate_json(_FEEDBACK_SYSTEM_PROMPT, transcript)
+        raw = await groq_client.generate_json(_FEEDBACK_SYSTEM_PROMPT, transcript)
         report = FeedbackReport.model_validate(raw)
         report.demo_mode = False
         return report
-    except (GeminiError, ValidationError, json.JSONDecodeError, TypeError) as exc:
+    except (GroqError, ValidationError, json.JSONDecodeError, TypeError) as exc:
         logger.warning("Falling back to rule-based feedback: %s", exc)
         return fallback

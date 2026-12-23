@@ -1,5 +1,5 @@
-"""Rule-based line bank used when no Gemini API key is configured (demo
-mode), or as a one-turn fallback if a live Gemini call fails. Clearly
+"""Rule-based line bank used when no Groq API key is configured (demo
+mode), or as a one-turn fallback if a live Groq call fails. Clearly
 labelled to the user as demo/fallback content — see app/services/
 session_service.py and the frontend's demoMode flag — never presented as a
 real AI response."""

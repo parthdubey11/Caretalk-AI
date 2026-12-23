@@ -32,7 +32,7 @@ async def health():
     return {
         "status": "ok",
         "demoMode": settings.demo_mode,
-        "model": settings.gemini_model,
+        "model": settings.groq_model,
         "ttsEnabled": settings.tts_enabled,
         "sttEnabled": not settings.demo_mode,
     }

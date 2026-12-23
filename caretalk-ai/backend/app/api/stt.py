@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from app.core.config import get_settings
 from app.core.rate_limit import rate_limit
 from app.models.schemas import CamelModel
-from app.services.gemini_client import GeminiClient, GeminiError
+from app.services.groq_client import GroqClient, GroqError
 
 router = APIRouter(prefix="/api/stt", tags=["stt"])
 
@@ -16,15 +16,15 @@ class TranscriptionResponse(CamelModel):
     text: str
 
 
-def get_gemini_client() -> GeminiClient | None:
+def get_groq_client() -> GroqClient | None:
     settings = get_settings()
     if settings.demo_mode:
         return None
-    return GeminiClient(settings.gemini_api_key, settings.gemini_model, settings.request_timeout_seconds)
+    return GroqClient(settings.groq_api_key, settings.groq_model, settings.groq_stt_model, settings.request_timeout_seconds)
 
 
 @router.post("", dependencies=[Depends(rate_limit)])
-async def transcribe(file: UploadFile, client: GeminiClient | None = Depends(get_gemini_client)) -> TranscriptionResponse:
+async def transcribe(file: UploadFile, client: GroqClient | None = Depends(get_groq_client)) -> TranscriptionResponse:
     if client is None:
         raise HTTPException(
             status_code=503,
@@ -40,7 +40,7 @@ async def transcribe(file: UploadFile, client: GeminiClient | None = Depends(get
     mime_type = file.content_type or "audio/webm"
     try:
         text = await client.transcribe_audio(audio_bytes, mime_type)
-    except GeminiError as exc:
+    except GroqError as exc:
         raise HTTPException(status_code=502, detail=f"Transcription failed: {exc}")
 
     return TranscriptionResponse(text=text)

@@ -97,14 +97,14 @@ async def test_sending_a_message_while_paused_is_rejected():
         pass
 
 
-async def test_ai_provider_failure_falls_back_to_demo_dialogue_with_one_notice(fake_failing_gemini_client):
-    record = await session_service.start_session("beginner", False, None, fake_failing_gemini_client)
+async def test_ai_provider_failure_falls_back_to_demo_dialogue_with_one_notice(fake_failing_groq_client):
+    record = await session_service.start_session("beginner", False, None, fake_failing_groq_client)
     # Opening line should still exist, produced by the demo fallback.
     assert record.history[0].speaker == "margaret"
     assert record.history[0].text  # non-empty
 
     result = await session_service.handle_message(
-        record.session_id, "Hello there, would you like to chat?", fake_failing_gemini_client
+        record.session_id, "Hello there, would you like to chat?", fake_failing_groq_client
     )
     margaret_turns = [t for t in result.history if t.speaker == "margaret"]
     system_notices = [t for t in result.history if t.speaker == "system"]
@@ -112,13 +112,13 @@ async def test_ai_provider_failure_falls_back_to_demo_dialogue_with_one_notice(f
     assert len(system_notices) == 1  # shown once, not every turn
 
     # A second failing turn should NOT add a second notice.
-    result = await session_service.handle_message(result.session_id, "Are you alright?", fake_failing_gemini_client)
+    result = await session_service.handle_message(result.session_id, "Are you alright?", fake_failing_groq_client)
     system_notices_after = [t for t in result.history if t.speaker == "system"]
     assert len(system_notices_after) == 1
 
 
-async def test_ai_working_client_is_used_when_not_in_demo_mode(fake_working_gemini_client):
-    client = fake_working_gemini_client(reply="Oh, hello dear, not today thank you.")
+async def test_ai_working_client_is_used_when_not_in_demo_mode(fake_working_groq_client):
+    client = fake_working_groq_client(reply="Oh, hello dear, not today thank you.")
     record = await session_service.start_session("beginner", False, None, client)
     result = await session_service.handle_message(record.session_id, "Hi Margaret!", client)
     margaret_turns = [t for t in result.history if t.speaker == "margaret"]
