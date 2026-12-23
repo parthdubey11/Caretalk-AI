@@ -13,6 +13,18 @@ async def test_memory_retains_student_name_across_turns():
     assert result.memory.student_name == "Alex"  # still remembered two turns later
 
 
+async def test_student_name_is_not_overwritten_by_an_unrelated_i_am_statement():
+    # Regression: "I am failing at everything" was matching the same loose
+    # "I'm/I am <word>" pattern used to catch name introductions, silently
+    # overwriting a correctly-captured name with "Failing".
+    record = await session_service.start_session("beginner", True, None, None)
+    result = await session_service.handle_message(record.session_id, "Hi Margaret, I'm Alex.", None)
+    assert result.memory.student_name == "Alex"
+
+    result = await session_service.handle_message(result.session_id, "I am nervous about getting this right.", None)
+    assert result.memory.student_name == "Alex"
+
+
 async def test_repeated_pressure_after_refusal_is_flagged_as_consent_concern():
     record = await session_service.start_session("beginner", True, None, None)
     record.add_turn("margaret", "No, I don't want to right now.")

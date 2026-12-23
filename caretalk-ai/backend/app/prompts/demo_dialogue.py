@@ -33,11 +33,11 @@ LOW_TRUST_LINES = [
     "You're all the same — rushing me about. I don't want it and that's final.",
     "I don't like your tone. I'm not a child.",
     "Please, just leave me be for a moment.",
+    "Nobody ever tells me why. Why do I have to do it right this minute?",
 ]
 
 MID_TRUST_LINES = [
     "I just... I don't like the water. It's always too cold here.",
-    "Nobody ever tells me why. Why do I have to do it right this minute?",
     "Maybe... maybe later. Not right now, my dear.",
     "I don't want a fuss, that's all.",
 ]

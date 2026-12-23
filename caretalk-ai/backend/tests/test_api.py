@@ -5,10 +5,19 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_health_endpoint_reports_demo_mode_without_a_key():
+def test_health_endpoint_reports_current_mode():
+    # demoMode reflects whatever GEMINI_API_KEY is actually configured in
+    # this environment (none in CI, but a developer's own backend/.env may
+    # have a real key for live testing) — the important invariant is that
+    # it's a real boolean matching the live client, not a hardcoded value.
+    from app.core.config import get_settings
+
     resp = client.get("/api/health")
     assert resp.status_code == 200
-    assert resp.json()["demoMode"] is True
+    body = resp.json()
+    assert body["demoMode"] == get_settings().demo_mode
+    assert body["ttsEnabled"] == get_settings().tts_enabled
+    assert body["sttEnabled"] == (not get_settings().demo_mode)
 
 
 def test_full_session_lifecycle_via_http():

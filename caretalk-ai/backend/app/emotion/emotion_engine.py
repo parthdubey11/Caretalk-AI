@@ -32,6 +32,9 @@ _PATTERNS: dict[CommunicationStyle, list[re.Pattern]] = {
         r"\bwould it help if\b", r"\bwhat matters to you\b", r"\bwhat would you prefer\b",
         r"\byour choice\b", r"\bi respect\b", r"\bplease\b", r"\bthank you\b",
         r"\bwhat('s| is) (bothering|worrying) you\b", r"\bi('m| am) listening\b",
+        r"\bwhenever you('re| are)? ?(feel )?ready\b", r"\bno pressure\b", r"\bno hurry\b",
+        r"\bi hope you\b", r"\btake all the time\b", r"\bwhatever (feels|works) (best )?for you\b",
+        r"\bonly if you('re| are) comfortable\b", r"\bwe can wait\b",
     ]],
     "impatient": [re.compile(p, re.I) for p in [
         r"\blet's get on with it\b", r"\bwe should probably\b", r"\bit's getting late\b",

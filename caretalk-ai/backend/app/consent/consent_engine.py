@@ -10,9 +10,11 @@ from __future__ import annotations
 import re
 
 _CHOICE_PATTERNS = [re.compile(p, re.I) for p in [
-    r"\bwould you prefer\b", r"\bwould you (rather|like)\b.*\bor\b", r"\bwhat would you (like|prefer)\b",
+    r"\bwould you prefer\b", r"\bwould you (rather|like)\b.*\bor\b", r"\bor would you (rather|like)\b",
+    r"\bwhat would you (like|prefer)\b",
     r"\bis it (ok|okay|alright) if\b", r"\bmay i\b", r"\bcan i\b.*\?", r"\bdo you want\b.*\?",
-    r"\bwould you mind\b", r"\byour (choice|decision|call)\b",
+    r"\bwould you mind\b", r"\byour (choice|decision|call)\b", r"\bor (we could|we can|wait|later)\b",
+    r"\bwhichever (you|feels)\b",
 ]]
 
 _REFUSAL_PATTERNS = [re.compile(p, re.I) for p in [

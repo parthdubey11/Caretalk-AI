@@ -1,5 +1,22 @@
 from __future__ import annotations
 
+import os
+
+# Force demo mode for the whole test session, regardless of whatever real
+# credentials a developer's own backend/.env happens to have (e.g. for live
+# manual testing). Must run before any `app.*` module is imported anywhere
+# in the suite — conftest.py's top-level code runs at collection time,
+# before test modules are imported, and process env vars take precedence
+# over the .env file in pydantic-settings' default source order. Without
+# this, the suite silently starts making real, slow, rate-limited network
+# calls to Gemini whenever a real key is configured, instead of staying
+# fast and deterministic — tests that want the "enabled" case monkeypatch
+# get_settings directly (see test_tts.py, test_stt.py) rather than relying
+# on real credentials.
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["ELEVENLABS_API_KEY"] = ""
+os.environ["ELEVENLABS_VOICE_ID"] = ""
+
 import pytest
 
 from app.services.gemini_client import GeminiError

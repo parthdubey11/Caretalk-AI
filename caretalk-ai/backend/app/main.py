@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.sessions import router as sessions_router
+from app.api.stt import router as stt_router
 from app.api.tts import router as tts_router
 from app.core.config import get_settings
 
@@ -23,6 +24,7 @@ app.add_middleware(
 
 app.include_router(sessions_router)
 app.include_router(tts_router)
+app.include_router(stt_router)
 
 
 @app.get("/api/health")
@@ -32,4 +34,5 @@ async def health():
         "demoMode": settings.demo_mode,
         "model": settings.gemini_model,
         "ttsEnabled": settings.tts_enabled,
+        "sttEnabled": not settings.demo_mode,
     }

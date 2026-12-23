@@ -35,6 +35,20 @@
   browser voice for that turn rather than failing the session.
 - **Single scenario, English only.** Margaret Wilson and the shower scenario
   only; no other characters or situations.
+- **`GEMINI_MODEL` is pinned to a specific stable model id, not an
+  auto-updating alias.** Google retires model ids over time (this project
+  originally defaulted to `gemini-2.0-flash`, which Google has since
+  retired entirely — a live call to it now returns 404, which this app
+  silently treats like any other provider failure and falls back to
+  rule-based dialogue for that turn, only visible via the one-time
+  "provider degraded" notice). Using `gemini-flash-latest` would avoid ever
+  going stale, at the cost of behavior changing without warning on Google's
+  schedule (if you choose it, see
+  [ai.google.dev's model docs](https://ai.google.dev/gemini-api/docs/models)
+  for current notice periods) — pinning a dated stable id was chosen as the
+  more predictable default for a training tool, but it does mean the model
+  id in `.env.example`/`config.py` needs occasional manual updating as
+  Google retires older models.
 - **The emotion meters are shown to the student in this build**, for
   transparency during grading/demoing. A real training deployment would
   more likely hide them from the student (trainer-only, or revealed only

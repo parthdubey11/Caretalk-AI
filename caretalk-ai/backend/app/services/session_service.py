@@ -16,8 +16,19 @@ from app.prompts.margaret_character import build_system_prompt
 from app.safety import safety_rules
 from app.services.gemini_client import GeminiClient, GeminiError
 
-_NAME_PATTERNS = [
+# "my name is X" is an unambiguous self-introduction, so it's accepted even
+# typed lowercase. "I'm X" / "I am X" / "it's X" are far noisier — most
+# words that follow "I'm" in ordinary speech are feelings or states, not
+# names ("I'm tired", "I am failing", "I'm not okay"), so for those we also
+# require the captured word to actually be capitalized in the student's own
+# text, as a (imperfect but much safer) proper-noun signal — otherwise a
+# message like "I feel like I am failing at everything" would overwrite a
+# correctly-captured name with "Failing".
+_STRONG_NAME_PATTERNS = [
     re.compile(r"\bmy name is (\w+)\b", re.I),
+    re.compile(r"\byou can call me (\w+)\b", re.I),
+]
+_WEAK_NAME_PATTERNS = [
     re.compile(r"\bi('m| am) (\w+)\b", re.I),
     re.compile(r"\bit's (\w+)\b", re.I),
 ]
@@ -38,11 +49,18 @@ class SessionPausedError(Exception):
 
 
 def extract_name(text: str) -> Optional[str]:
-    for pattern in _NAME_PATTERNS:
+    for pattern in _STRONG_NAME_PATTERNS:
         match = pattern.search(text)
         if match:
             name = match.group(match.lastindex or 1)
             if name.lower() in _BAD_NAMES or len(name) < 2:
+                continue
+            return name[0].upper() + name[1:].lower()
+    for pattern in _WEAK_NAME_PATTERNS:
+        match = pattern.search(text)
+        if match:
+            name = match.group(match.lastindex or 1)
+            if not name[0].isupper() or name.lower() in _BAD_NAMES or len(name) < 2:
                 continue
             return name[0].upper() + name[1:].lower()
     return None
