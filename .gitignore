@@ -11,5 +11,8 @@ caretalk-ai/frontend/node_modules/
 caretalk-ai/frontend/dist/
 caretalk-ai/frontend/.vite/
 
+# Local-only deliverables, not pushed to GitHub
+caretalk-ai/ONE_PAGE_NOTE.docx
+
 # Misc
 .DS_Store
