@@ -1,0 +1,15 @@
+# Python
+caretalk-ai/backend/.venv/
+caretalk-ai/backend/**/__pycache__/
+caretalk-ai/backend/.pytest_cache/
+caretalk-ai/backend/.env
+caretalk-ai/backend/server.log
+*.pyc
+
+# Node / frontend
+caretalk-ai/frontend/node_modules/
+caretalk-ai/frontend/dist/
+caretalk-ai/frontend/.vite/
+
+# Misc
+.DS_Store

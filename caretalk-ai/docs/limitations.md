@@ -1,0 +1,40 @@
+# Limitations
+
+- **No database, no persistence across backend restarts.** Sessions live in
+  an in-memory Python dict. Restarting `uvicorn` loses every session. This
+  is appropriate for a prototype/demo but not for a real multi-student
+  deployment.
+- **No authentication / no real multi-user isolation.** Any client that
+  knows a session id can read or act on it. "Session isolation" here means
+  sessions don't leak data into each other automatically (verified by
+  `tests/test_api.py::test_sessions_are_isolated_from_each_other`), not that
+  there's access control.
+- **Keyword/pattern-based classification, not a trained model.** The
+  emotion engine, safety detector, and consent/dignity engine all use
+  regex/keyword heuristics. They will miss unusual phrasing, sarcasm, or
+  non-English idiom, and can occasionally misfire. Distress detection in
+  particular carries a real false-negative risk that a production deployment
+  would need clinical/training-staff review for, not just more keywords.
+- **The AI-assisted "nuanced case" classifier and the live Gemini dialogue
+  path are best-effort.** If Gemini is slow, rate-limited, or returns
+  something unexpected, the system falls back to rule-based behavior for
+  that call (see `design-decisions.md`) rather than failing the session —
+  but that also means live-mode responses are not guaranteed to all come
+  from the LLM.
+- **Web Speech API quality/support varies by browser** (best in Chrome/
+  Edge; not supported in all browsers) and by accent/background noise.
+  There is no server-side audio pipeline, so STT/TTS quality is whatever the
+  browser provides.
+- **Single scenario, English only.** Margaret Wilson and the shower scenario
+  only; no other characters or situations.
+- **The emotion meters are shown to the student in this build**, for
+  transparency during grading/demoing. A real training deployment would
+  more likely hide them from the student (trainer-only, or revealed only
+  after the session).
+- **Rate limiting and "session isolation" are prototype-grade**, not
+  production security controls — see `app/core/rate_limit.py`'s own
+  docstring.
+- **Trainer Mode's "second attempt" session linkage lives in the browser's
+  `localStorage`**, not the backend, since there's no login. Clearing
+  browser storage loses the link between attempts (the sessions themselves,
+  and their feedback, are unaffected — only the convenience link is lost).
