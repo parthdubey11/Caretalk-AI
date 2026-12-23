@@ -13,7 +13,9 @@ class Settings(BaseSettings):
     # docs/limitations.md.
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
-    groq_stt_model: str = "whisper-large-v3-turbo"
+    # whisper-large-v3 (not the "-turbo" variant) trades a little latency
+    # for noticeably better transcription accuracy.
+    groq_stt_model: str = "whisper-large-v3"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     rate_limit_per_minute: int = 30
     request_timeout_seconds: float = 20.0

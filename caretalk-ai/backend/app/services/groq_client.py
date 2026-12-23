@@ -90,7 +90,9 @@ class GroqClient:
     async def _transcribe(self, audio_bytes: bytes, mime_type: str) -> str:
         ext = (mime_type.split("/")[-1].split(";")[0] or "webm") if mime_type else "webm"
         files = {"file": (f"audio.{ext}", audio_bytes, mime_type or "audio/webm")}
-        data = {"model": self._stt_model, "response_format": "json"}
+        # language="en" avoids occasional language misdetection on short
+        # clips, which otherwise silently degrades transcription quality.
+        data = {"model": self._stt_model, "response_format": "json", "language": "en"}
         async with httpx.AsyncClient(timeout=self._timeout) as client:
             response = await client.post(
                 f"{_BASE_URL}/audio/transcriptions", headers=self._headers(), data=data, files=files

@@ -233,8 +233,8 @@ class WebSpeechProvider implements SpeechProvider {
       analyser.fftSize = 512;
       source.connect(analyser);
       const data = new Uint8Array(analyser.frequencyBinCount);
-      const SPEECH_RMS_THRESHOLD = 12; // empirical, 0-255 scale
-      const SILENCE_MS = 1400;
+      const SPEECH_RMS_THRESHOLD = 8; // empirical, 0-255 scale — low enough to catch quieter speech onset
+      const SILENCE_MS = 2200; // generous enough to survive a mid-sentence pause/breath without cutting speech off
       let hasSpoken = false;
 
       const poll = () => {

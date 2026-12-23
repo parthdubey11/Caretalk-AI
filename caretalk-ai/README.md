@@ -9,7 +9,7 @@ human trainer if the student becomes genuinely distressed.
 
 No real resident or student data is used or collected anywhere.
 
-**[ONE_PAGE_NOTE.md](./ONE_PAGE_NOTE.md)** is the one-page design note (design choices, limitations, cost per session, next steps) submitted with this project. `docs/architecture.md`, `docs/design-decisions.md` and `docs/limitations.md` are the fuller supporting write-ups it's distilled from.
+**[ONE_PAGE_NOTE.md](./ONE_PAGE_NOTE.md)** (also available as [ONE_PAGE_NOTE.adoc](./ONE_PAGE_NOTE.adoc)) is the one-page design note (design choices, limitations, cost per session, next steps) submitted with this project. `docs/architecture.md`, `docs/design-decisions.md` and `docs/limitations.md` are the fuller supporting write-ups it's distilled from.
 
 ## Quick start
 
