@@ -171,7 +171,7 @@ export function Conversation() {
       <aside className="space-y-5">
         <div className="bg-white rounded-2xl card-shadow p-5 text-center">
           <div className="flex justify-center mb-3">
-            <MargaretAvatar mood={paused ? "paused" : mood} size={92} />
+            <MargaretAvatar mood={paused ? "paused" : mood} size={92} speaking={speakingReply} />
           </div>
           <h3 className="font-semibold" style={{ color: "var(--color-navy)" }}>
             Margaret Wilson
