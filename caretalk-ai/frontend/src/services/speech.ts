@@ -18,6 +18,16 @@ export interface SpeechProvider {
   cancelSpeech(): void;
 }
 
+// Many TTS voice packs (especially Windows SAPI ones bundled with Chrome/Edge)
+// don't put the word "female" in the voice name at all — e.g. "Microsoft
+// Zira", "Microsoft Hazel", "Microsoft Libby Online (Natural)". Matching
+// against /female/i alone misses almost all of those and can silently fall
+// back to a male-sounding voice instead. This list of known female voice
+// names (Windows, macOS, and common Chrome/Edge online voices) is matched
+// first, before the generic "female" substring check.
+const KNOWN_FEMALE_VOICE_NAMES =
+  /female|zira|hazel|susan|catherine|linda|heera|eva|samantha|victoria|karen|moira|tessa|allison|ava|fiona|aria|jenny|libby|sonia|salli|joanna|kimberly|kendra|ivy|amy|emma|olivia|google uk english female/i;
+
 class WebSpeechProvider implements SpeechProvider {
   private recognition: SpeechRecognition | null = null;
   private startedAt = 0;
@@ -96,9 +106,12 @@ class WebSpeechProvider implements SpeechProvider {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       const voices = window.speechSynthesis.getVoices();
-      const hint = opts.voiceNameHint ?? /female/i;
+      const hint = opts.voiceNameHint;
       const chosen =
-        voices.find((v) => hint.test(v.name) && /en/i.test(v.lang)) ||
+        (hint && voices.find((v) => hint.test(v.name) && /en/i.test(v.lang))) ||
+        (hint && voices.find((v) => hint.test(v.name))) ||
+        voices.find((v) => KNOWN_FEMALE_VOICE_NAMES.test(v.name) && /en/i.test(v.lang)) ||
+        voices.find((v) => KNOWN_FEMALE_VOICE_NAMES.test(v.name)) ||
         voices.find((v) => /en/i.test(v.lang)) ||
         voices[0];
       if (chosen) utterance.voice = chosen;
