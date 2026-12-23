@@ -53,11 +53,23 @@ verbatim from the transcript); if that call fails or the JSON doesn't
 validate against the Pydantic model, the rule-based report is used instead
 — the session never crashes and feedback never shows fabricated evidence.
 
-**Web Speech API for voice, behind a `SpeechProvider` interface.** Free, no
-API key, built into Chrome/Edge. A text-input fallback exists for
-unsupported browsers or blocked microphone permissions. The interface
-exists specifically so a different provider (cloud STT/TTS) can be swapped
-in later — see `limitations.md` and the README's "Next steps."
+**Web Speech API for speech-to-text; cloud voice for Margaret with an
+automatic browser-voice fallback, behind a `SpeechProvider` interface.**
+STT always uses the free, built-in Web Speech API — no key, no backend
+audio pipeline needed. TTS tries a cloud ElevenLabs voice first, via a
+backend-proxied `POST /api/tts` so the API key never reaches the browser,
+specifically because a convincingly elderly-sounding voice matters for this
+scenario and the stock browser voices don't deliver that. If ElevenLabs
+isn't configured, or a call fails, it falls straight back to the browser's
+own `speechSynthesis` for that turn — sentence-split with small per-line
+rate/pitch jitter and a "Natural"/"Online" neural-voice preference, which
+reads noticeably less robotic than one flat utterance on the classic SAPI
+voices. The trainer safety message deliberately always uses the browser
+voice, never Margaret's cloud voice, so it's audibly distinct when the
+roleplay is paused. A text-input fallback exists for unsupported browsers
+or blocked microphone permissions. Both STT and TTS sit behind the same
+interface specifically so either side can be swapped for a different
+provider later without touching any UI component.
 
 **Difficulty changes Margaret's starting point, not the rules.** Beginner /
 intermediate / advanced only change the baseline trust/anxiety/resistance/

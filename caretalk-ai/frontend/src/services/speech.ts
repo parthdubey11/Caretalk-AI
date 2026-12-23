@@ -1,17 +1,25 @@
 /**
  * Speech provider abstraction.
  *
- * The default implementation uses the browser's built-in Web Speech API
- * (SpeechRecognition for STT, speechSynthesis for TTS) because it is free,
- * needs no API key, and needs no backend audio pipeline. It is intentionally
- * behind this interface so a different provider (e.g. server-side Whisper
- * for STT, or Gemini/ElevenLabs TTS for a more natural voice) can be swapped
- * in later without touching any UI component — see docs/architecture.md.
+ * Text-to-speech tries a cloud voice first (POST /api/tts, backed by
+ * ElevenLabs on the server — see app/api/tts.py; the API key never reaches
+ * this frontend) for a much more natural, convincingly elderly voice, and
+ * falls back automatically to the browser's built-in speechSynthesis when
+ * the backend reports it isn't configured, or if the call fails for any
+ * reason. Speech-to-text always uses the browser's Web Speech API
+ * (SpeechRecognition) — there is no cloud STT path in this build.
+ *
+ * Kept behind this interface so either side (STT or TTS) can be swapped for
+ * a different provider later without touching any UI component — see
+ * docs/architecture.md and docs/design-decisions.md.
  */
 
 export interface SpeakOptions {
   rate?: number;
   pitch?: number;
+  /** When set, this turn is spoken out-of-character (e.g. the trainer
+   * safety message) and should never use Margaret's cloned cloud voice —
+   * only the browser voice matching this name hint. */
   voiceNameHint?: RegExp;
 }
 
@@ -34,11 +42,11 @@ const KNOWN_FEMALE_VOICE_NAMES =
 
 // Modern "Online"/"Natural" neural voices (Edge's "Microsoft Aria Online
 // (Natural)", "Microsoft Libby Online (Natural)", etc.) sound dramatically
-// more human than the classic offline SAPI voices. Preferring these first
-// (when available) is the single biggest lever for "sounding natural."
+// more human than the classic offline SAPI voices — used only as the
+// fallback path when the cloud voice (ElevenLabs) isn't configured.
 const NATURAL_VOICE_NAMES = /online|natural|neural/i;
 
-function pickVoice(voices: SpeechSynthesisVoice[], hint?: RegExp): SpeechSynthesisVoice | undefined {
+function pickBrowserVoice(voices: SpeechSynthesisVoice[], hint?: RegExp): SpeechSynthesisVoice | undefined {
   if (hint) {
     const hinted = voices.find((v) => hint.test(v.name) && /en/i.test(v.lang)) || voices.find((v) => hint.test(v.name));
     if (hinted) return hinted;
@@ -55,8 +63,8 @@ function pickVoice(voices: SpeechSynthesisVoice[], hint?: RegExp): SpeechSynthes
 
 // Splitting on sentence boundaries and speaking each as its own utterance,
 // with a short breath-like pause in between, reads as noticeably more
-// natural than one long utterance — especially on the classic (non-Natural)
-// voices, which otherwise tend to run on in a flat monotone.
+// natural than one long utterance on the browser fallback voices (the
+// cloud voice handles its own prosody and is sent the full text at once).
 function splitIntoSentences(text: string): string[] {
   const parts = text.match(/[^.!?]+[.!?]*/g) ?? [text];
   return parts.map((p) => p.trim()).filter(Boolean);
@@ -71,6 +79,9 @@ class WebSpeechProvider implements SpeechProvider {
   private startedAt = 0;
   private listening = false;
   private speakToken = 0;
+  private currentAudio: HTMLAudioElement | null = null;
+  private pendingCancel: (() => void) | null = null;
+  private cloudTtsAvailable: Promise<boolean> | null = null;
 
   private getImpl(): typeof SpeechRecognition | null {
     return (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition || null;
@@ -136,19 +147,69 @@ class WebSpeechProvider implements SpeechProvider {
     if (this.recognition && this.listening) this.recognition.stop();
   }
 
-  async speak(text: string, opts: SpeakOptions = {}): Promise<void> {
-    if (!this.isTTSSupported()) return;
-    window.speechSynthesis.cancel();
+  private async checkCloudTtsAvailable(): Promise<boolean> {
+    if (!this.cloudTtsAvailable) {
+      this.cloudTtsAvailable = fetch("/api/health")
+        .then((r) => (r.ok ? r.json() : { ttsEnabled: false }))
+        .then((data) => !!data.ttsEnabled)
+        .catch(() => false);
+    }
+    return this.cloudTtsAvailable;
+  }
 
+  private speakViaCloud(text: string, myToken: number): Promise<boolean> {
+    return new Promise((resolve) => {
+      fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      })
+        .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`tts http ${res.status}`))))
+        .then((blob) => {
+          if (myToken !== this.speakToken) {
+            resolve(true); // superseded — treat as handled, don't fall back to browser voice
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          this.currentAudio = audio;
+          const finish = (handled: boolean) => {
+            URL.revokeObjectURL(url);
+            if (this.currentAudio === audio) this.currentAudio = null;
+            this.pendingCancel = null;
+            resolve(handled);
+          };
+          this.pendingCancel = () => finish(true);
+          audio.onended = () => finish(true);
+          audio.onerror = () => finish(false);
+          audio.play().catch(() => finish(false));
+        })
+        .catch(() => resolve(false));
+    });
+  }
+
+  async speak(text: string, opts: SpeakOptions = {}): Promise<void> {
     const myToken = ++this.speakToken;
+    this.cancelCurrentPlayback();
+
+    if (!opts.voiceNameHint && (await this.checkCloudTtsAvailable())) {
+      if (myToken !== this.speakToken) return; // cancelled/superseded while checking
+      const handled = await this.speakViaCloud(text, myToken);
+      if (handled) return;
+      if (myToken !== this.speakToken) return;
+      // Cloud call failed for this turn — fall through to the browser voice below.
+    }
+
+    if (!this.isTTSSupported()) return;
+
     const voices = window.speechSynthesis.getVoices();
-    const chosen = pickVoice(voices, opts.voiceNameHint);
+    const chosen = pickBrowserVoice(voices, opts.voiceNameHint);
     const baseRate = opts.rate ?? 0.92;
     const basePitch = opts.pitch ?? 1.04;
     const sentences = splitIntoSentences(text);
 
     for (let i = 0; i < sentences.length; i++) {
-      if (myToken !== this.speakToken) return; // superseded by a newer speak() / cancelSpeech()
+      if (myToken !== this.speakToken) return;
       await this.speakOne(sentences[i], chosen, jitter(baseRate, 0.04), jitter(basePitch, 0.03));
       if (myToken !== this.speakToken) return;
       if (i < sentences.length - 1) await new Promise((r) => setTimeout(r, 140));
@@ -167,9 +228,19 @@ class WebSpeechProvider implements SpeechProvider {
     });
   }
 
-  cancelSpeech(): void {
-    this.speakToken++; // invalidate any in-flight multi-sentence speak()
+  private cancelCurrentPlayback(): void {
+    if (this.currentAudio) this.currentAudio.pause();
+    if (this.pendingCancel) {
+      const cancel = this.pendingCancel;
+      this.pendingCancel = null;
+      cancel();
+    }
     if (this.isTTSSupported()) window.speechSynthesis.cancel();
+  }
+
+  cancelSpeech(): void {
+    this.speakToken++; // invalidate any in-flight speak()
+    this.cancelCurrentPlayback();
   }
 }
 

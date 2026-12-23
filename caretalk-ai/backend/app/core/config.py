@@ -12,10 +12,25 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 30
     request_timeout_seconds: float = 20.0
 
+    # Optional: a top-quality elderly-sounding voice via ElevenLabs, used
+    # instead of the browser's built-in speechSynthesis when configured.
+    # The API key lives only on the backend — the frontend never sees it,
+    # it only calls POST /api/tts. See .env.example for how to get a
+    # voice id (ElevenLabs' Voice Library has several "grandma"/elderly
+    # premade and shared voices).
+    elevenlabs_api_key: str = ""
+    elevenlabs_voice_id: str = ""
+    elevenlabs_model: str = "eleven_turbo_v2_5"
+
     @property
     def demo_mode(self) -> bool:
         """True whenever no real Gemini API key is configured."""
         return not self.gemini_api_key.strip()
+
+    @property
+    def tts_enabled(self) -> bool:
+        """True whenever ElevenLabs is fully configured (key + voice id)."""
+        return bool(self.elevenlabs_api_key.strip() and self.elevenlabs_voice_id.strip())
 
     @property
     def cors_origin_list(self) -> list[str]:

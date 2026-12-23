@@ -23,8 +23,16 @@
   from the LLM.
 - **Web Speech API quality/support varies by browser** (best in Chrome/
   Edge; not supported in all browsers) and by accent/background noise.
-  There is no server-side audio pipeline, so STT/TTS quality is whatever the
-  browser provides.
+  There is no server-side audio pipeline for speech-to-text, so STT quality
+  is whatever the browser provides.
+- **The elderly-sounding voice depends on an optional, separately-paid
+  third-party service (ElevenLabs).** Without `ELEVENLABS_API_KEY` and
+  `ELEVENLABS_VOICE_ID` configured, Margaret's voice falls back to whatever
+  the browser bundles, which is noticeably more robotic. Even with it
+  configured, `POST /api/tts` adds network latency per Margaret line and a
+  per-character cost (see the README's cost section) that demo mode alone
+  does not have, and a transient ElevenLabs outage silently degrades to the
+  browser voice for that turn rather than failing the session.
 - **Single scenario, English only.** Margaret Wilson and the shower scenario
   only; no other characters or situations.
 - **The emotion meters are shown to the student in this build**, for
